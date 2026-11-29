@@ -1,0 +1,27 @@
+name: Refresh documentary shelves
+on:
+  schedule:
+    - cron: '27 14 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-documentary-shelves
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Refresh the public lists
+        run: python3 refresh.py
+      - name: Publish changed catalogue data
+        run: |
+          git add site
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Refresh documentary selections'
+            git push
+          fi
